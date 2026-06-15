@@ -3,8 +3,7 @@ import { CountryCard } from '../country-card/country-card';
 import { getPopulationForYear, createYearDataMap } from '../../utils/data-transformers';
 import { memo } from 'react';
 import { useMemo } from 'react';
-
-import styles from './country-list.module.css';
+import { AutoSizer, List, CellMeasurer, CellMeasurerCache } from 'react-virtualized';
 
 type CountryListProps = {
   countries: Country[];
@@ -44,17 +43,42 @@ export const CountryList = memo(
           }
         });
     }, [countries, searchQuery, selectedRegion, sortField, sortOrder, selectedYear]);
+
+    const cache = useMemo(
+      () => new CellMeasurerCache({ fixedWidth: true, defaultHeight: 200 }),
+      [selectedColumns]
+    );
+
+    function rowRenderer({ index, key, parent, style }: any) {
+      const country = filteredCountries[index];
+      return (
+        <CellMeasurer cache={cache} columnIndex={0} key={key} parent={parent} rowIndex={index}>
+          <div style={style}>
+            <div style={{ padding: '0 16px 16px' }}>
+              <CountryCard
+                country={country}
+                selectedYear={selectedYear}
+                selectedColumns={selectedColumns}
+              />
+            </div>
+          </div>
+        </CellMeasurer>
+      );
+    }
+
     return (
-      <div className={styles.countryList}>
-        {filteredCountries.map((country) => (
-          <CountryCard
-            key={country.id}
-            country={country}
-            selectedYear={selectedYear}
-            selectedColumns={selectedColumns}
+      <AutoSizer disableHeight>
+        {({ width }) => (
+          <List
+            width={width}
+            height={600}
+            rowCount={filteredCountries.length}
+            rowHeight={cache.rowHeight}
+            rowRenderer={rowRenderer}
+            deferredMeasurementCache={cache}
           />
-        ))}
-      </div>
+        )}
+      </AutoSizer>
     );
   }
 );
